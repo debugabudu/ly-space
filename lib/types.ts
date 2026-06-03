@@ -4,7 +4,6 @@ export interface PostMeta {
   title: string;
   date: string;
   visibility: Visibility;
-  tags: string[];
   summary?: string;
   slug?: string;
   draft: boolean;

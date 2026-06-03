@@ -1,5 +1,6 @@
 import path from "node:path";
 import { getAllPosts, validateFrontmatter } from "@/lib/content";
+import { validateContentTopics } from "@/lib/topic-dirs";
 import matter from "gray-matter";
 import fs from "node:fs";
 
@@ -42,6 +43,7 @@ function main(): void {
   }
 
   try {
+    validateContentTopics();
     getAllPosts();
   } catch (error) {
     hasError = true;

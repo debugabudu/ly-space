@@ -1,22 +1,32 @@
 import Link from "next/link";
 import type { PostMeta } from "@/lib/types";
+import { formatColumnLabel } from "@/lib/columns";
 import { getSummary, visibilityLabel } from "@/lib/content";
+import { buildNoteHref } from "@/lib/navigation";
 
 interface PostCardProps {
   post: PostMeta & { content?: string };
   showVisibility?: boolean;
+  backFrom?: string;
 }
 
-export function PostCard({ post, showVisibility = false }: PostCardProps) {
-  const href = `/notes/${post.topic}/${post.effectiveSlug}`;
+export function PostCard({
+  post,
+  showVisibility = false,
+  backFrom = "/",
+}: PostCardProps) {
+  const href = buildNoteHref(post.topic, post.effectiveSlug, backFrom);
 
   return (
-    <article className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5 transition hover:border-[var(--accent)]/40">
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-        <span>{post.date}</span>
+    <article className="rounded-2xl bg-[var(--card)] p-7 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]">
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+        <time dateTime={post.date}>{post.date}</time>
         <span>·</span>
-        <Link href={`/topics/${post.topic}`} className="hover:text-[var(--accent)]">
-          {post.topic}
+        <Link
+          href={`/?column=${encodeURIComponent(post.topic)}`}
+          className="hover:text-[var(--accent)]"
+        >
+          {formatColumnLabel(post.topic)}
         </Link>
         {showVisibility && (
           <>
@@ -25,27 +35,14 @@ export function PostCard({ post, showVisibility = false }: PostCardProps) {
           </>
         )}
       </div>
-      <h2 className="text-lg font-semibold">
+      <h2 className="text-xl font-semibold leading-snug">
         <Link href={href} className="hover:text-[var(--accent)]">
           {post.title}
         </Link>
       </h2>
-      <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+      <p className="mt-3 text-sm leading-7 text-[var(--muted)]">
         {getSummary(post)}
       </p>
-      {post.tags.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {post.tags.map((tag) => (
-            <Link
-              key={tag}
-              href={`/tags/${encodeURIComponent(tag)}`}
-              className="rounded-full bg-[var(--background)] px-2 py-0.5 text-xs text-[var(--muted)] hover:text-[var(--accent)]"
-            >
-              #{tag}
-            </Link>
-          ))}
-        </div>
-      )}
     </article>
   );
 }

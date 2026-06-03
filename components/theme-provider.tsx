@@ -1,8 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
 type Theme = "light" | "dark";
+
+interface ThemeContextValue {
+  theme: Theme;
+  mounted: boolean;
+  toggleTheme: () => void;
+}
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") {
@@ -26,26 +40,41 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  const toggleTheme = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.classList.toggle("dark", next === "dark");
-    window.localStorage.setItem("theme", next);
-  };
+  const toggleTheme = useCallback(() => {
+    setTheme((current) => {
+      const next: Theme = current === "dark" ? "light" : "dark";
+      document.documentElement.classList.toggle("dark", next === "dark");
+      window.localStorage.setItem("theme", next);
+      return next;
+    });
+  }, []);
 
   return (
-    <div data-theme-ready={mounted ? "true" : "false"}>
-      <div className="fixed bottom-4 right-4 z-50">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm shadow-sm transition hover:opacity-80"
-          aria-label="切换主题"
-        >
-          {theme === "dark" ? "浅色" : "深色"}
-        </button>
-      </div>
+    <ThemeContext.Provider value={{ theme, mounted, toggleTheme }}>
       {children}
-    </div>
+    </ThemeContext.Provider>
+  );
+}
+
+export function useTheme() {
+  const context = useContext(ThemeContext);
+  if (!context) {
+    throw new Error("useTheme must be used within ThemeProvider");
+  }
+  return context;
+}
+
+export function ThemeToggle({ className = "" }: { className?: string }) {
+  const { theme, toggleTheme } = useTheme();
+
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      className={`rounded-lg px-3 py-2 text-sm text-[var(--muted)] transition hover:bg-[var(--background)] hover:text-[var(--foreground)] ${className}`}
+      aria-label="切换明暗模式"
+    >
+      {theme === "dark" ? "浅色模式" : "深色模式"}
+    </button>
   );
 }

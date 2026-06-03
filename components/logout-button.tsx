@@ -1,23 +1,18 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+interface LogoutButtonProps {
+  className?: string;
+}
 
-export function LogoutButton() {
-  const router = useRouter();
-
+export function LogoutButton({ className = "" }: LogoutButtonProps) {
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/");
-    router.refresh();
+    window.location.href = "/";
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleLogout}
-      className="hover:text-[var(--foreground)]"
-    >
-      登出
+    <button type="button" onClick={handleLogout} className={className}>
+      退出登录
     </button>
   );
 }

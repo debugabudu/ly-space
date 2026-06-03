@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { z } from "zod";
 import type { Post, PostMeta, Visibility } from "@/lib/types";
+import { decodeRouteSegment, getTopicFromPathId } from "@/lib/topic-path";
 
 const CONTENT_DIR = path.join(process.cwd(), "content");
 
@@ -20,9 +21,15 @@ const frontmatterSchema = z.object({
     z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD"),
   ),
   visibility: visibilitySchema,
-  tags: z.array(z.string()).optional().default([]),
   summary: z.string().optional(),
-  slug: z.string().min(1).optional(),
+  slug: z
+    .string()
+    .min(1)
+    .regex(
+      /^[a-z0-9][a-z0-9_-]*$/i,
+      "slug must be URL-safe (letters, numbers, hyphen, underscore)",
+    )
+    .optional(),
   draft: z.boolean().optional().default(false),
 });
 
@@ -69,7 +76,7 @@ function parsePostFile(filePath: string): Post {
 
   const relative = path.relative(CONTENT_DIR, filePath);
   const segments = relative.split(path.sep);
-  const topic = segments[0] ?? "";
+  const topic = (segments[0] ?? "").normalize("NFC");
   const fileSlug = path.basename(filePath, ".md");
   const effectiveSlug = fm.slug ?? fileSlug;
 
@@ -116,10 +123,17 @@ export function getAllPosts(): Post[] {
   return posts.sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export function getPost(topic: string, slug: string): Post | null {
+export function getPost(topicParam: string, slugParam: string): Post | null {
+  const topic = getTopicFromPathId(topicParam).normalize("NFC");
+  const slug = decodeRouteSegment(slugParam);
   const posts = getAllPosts();
+
   return (
-    posts.find((post) => post.topic === topic && post.effectiveSlug === slug) ?? null
+    posts.find(
+      (post) =>
+        post.topic.normalize("NFC") === topic &&
+        (post.effectiveSlug === slug || post.fileSlug === slug),
+    ) ?? null
   );
 }
 
@@ -135,21 +149,11 @@ export function getTopics(posts: PostMeta[]): string[] {
   return [...new Set(posts.map((post) => post.topic))].sort();
 }
 
-export function getTags(posts: PostMeta[]): string[] {
-  const tags = new Set<string>();
-  for (const post of posts) {
-    for (const tag of post.tags) {
-      tags.add(tag);
-    }
-  }
-  return [...tags].sort();
-}
-
 export function visibilityLabel(visibility: Visibility): string {
   const labels: Record<Visibility, string> = {
     public: "公开",
     private: "私密",
-    unlisted: "不列出",
+    unlisted: "隐藏",
   };
   return labels[visibility];
 }

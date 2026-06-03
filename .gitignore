@@ -39,3 +39,5 @@ next-env.d.ts
 node_modules/.vite
 
 __tests__/
+.playwright-mcp/
+.pnpm-store/

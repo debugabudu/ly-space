@@ -31,7 +31,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       return;
     }
 
-    router.push(nextPath.startsWith("/") ? nextPath : "/library");
+    router.push(nextPath.startsWith("/") ? nextPath : "/");
     router.refresh();
   }
 
